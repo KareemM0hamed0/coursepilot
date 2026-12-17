@@ -1,0 +1,96 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CoursePilot – منصتك التعليمية</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,sans-serif;background:#0e1428;color:#eef}header{padding:16px 20px;background:linear-gradient(90deg,#0ea5e9,#6366f1);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+main{max-width:1100px;margin:auto;padding:16px}.card{background:#182040;border:1px solid #2c3766;border-radius:14px;padding:16px;margin:12px 0}
+input,textarea,select,button{font:inherit;border-radius:10px;border:1px solid #3a4678;background:#101736;color:#eef;padding:10px}button{background:#2563eb;border:0;cursor:pointer}button.ghost{background:#26305c}button.warn{background:#7c2d12}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.tile{background:#1f2a52;border-radius:12px;padding:14px}
+.muted{color:#aab6dd}.bar{background:#101736;border-radius:99px;height:12px;overflow:hidden}.bar i{display:block;height:100%;background:#22c55e}pre{white-space:pre-wrap;background:#101736;padding:10px;border-radius:10px}label{display:block;margin:6px 0}
+</style></head><body>
+<header><div><b style="font-size:22px">CoursePilot</b> <span>منصة كورسات عربية متعددة الأكاديميات</span></div><span id="who"></span></header>
+<main>
+<section class="card" id="auth"><h2>تسجيل / دخول</h2>
+<div class="row"><input id="name" placeholder="الاسم"><input id="email" placeholder="الإيميل"><input id="pass" type="password" placeholder="كلمة المرور"><input id="acad" placeholder="اسم أكاديميتك (اختياري)"></div>
+<p class="row"><button onclick="auth('register')">حساب جديد (أول حساب = Super Admin)</button><button class="ghost" onclick="auth('login')">دخول</button></p><p class="muted" id="msg"></p></section>
+
+<section class="card"><h2>📚 الكتالوج (الكورسات المنشورة)</h2><div class="grid" id="catalog"></div></section>
+
+<section class="card"><h2>🎓 أكاديميتي وكورساتي</h2>
+<div class="row"><select id="myacad"></select><input id="newacad" placeholder="أكاديمية جديدة"><button class="ghost" onclick="addAcademy()">إنشاء أكاديمية</button></div>
+<div class="row" style="margin-top:8px"><input id="invemail" placeholder="إيميل عضو مسجل لدعوته"><select id="invrole"><option value="instructor">مدرّب</option><option value="student">طالب</option><option value="owner">مالك</option></select><button class="ghost" onclick="invite()">دعوة / تعيين دور</button></div>
+<div class="row" style="margin-top:8px"><input id="ctitle" placeholder="عنوان كورس جديد"><input id="cprice" type="number" placeholder="السعر"><input id="ccur" placeholder="EGP" value="EGP"><button onclick="addCourse()">إنشاء كورس (مسودة)</button><button class="ghost" onclick="sample()">🧪 كورس تجريبي موسوم</button></div>
+<div class="row" style="margin-top:8px"><input id="cpcode" placeholder="كود كوبون (مثال CCNA20)"><input id="cppct" type="number" placeholder="نسبة الخصم %"><button class="ghost" onclick="addCoupon()">إنشاء كوبون</button><button class="ghost" onclick="showAnalytics()">📊 تحليلات الأكاديمية</button></div>
+<div id="mycourses"></div><pre id="analytics" style="display:none"></pre></section>
+
+<section class="card" id="builder" style="display:none"><h2>🛠 منشئ الكورس: <span id="btitle"></span></h2>
+<div class="row"><input id="sectitle" placeholder="عنوان قسم جديد"><button onclick="addSection()">إضافة قسم</button></div>
+<div class="row" style="margin-top:8px"><select id="sec"></select><input id="lestitle" placeholder="عنوان الدرس"></div>
+<textarea id="lesbody" rows="4" style="width:100%;margin-top:8px" placeholder="نص الدرس (المساعد الدراسي بيجاوب من النص ده بس)"></textarea>
+<p class="row"><button onclick="addLesson()">إضافة درس</button></p>
+<div class="row"><input id="qtitle" placeholder="عنوان الاختبار"><input id="qtext" placeholder="السؤال"><input id="qchoices" placeholder="الاختيارات مفصولة بـ |"><input id="qanswer" type="number" placeholder="رقم الإجابة الصحيحة (يبدأ 0)"></div>
+<p class="row"><button class="ghost" onclick="addQuiz()">إضافة اختبار (تصحيح على السيرفر)</button></p>
+<div class="row"><input id="atitle" placeholder="عنوان الواجب"><input id="aprompt" placeholder="نص الواجب"><button class="ghost" onclick="addAssignment()">إضافة واجب</button></div>
+<p class="row"><button onclick="togglePublish()" id="pubbtn">نشر / إلغاء نشر</button><button class="warn" onclick="delCourse()">حذف الكورس</button></p>
+<div id="boutline" class="muted"></div></section>
+
+<section class="card" id="learn" style="display:none"><h2>▶️ التعلم: <span id="ltitle"></span></h2>
+<div class="bar"><i id="pbar" style="width:0%"></i></div><p class="muted" id="ptext"></p><div id="lessons"></div>
+<h3>🤖 المساعد الدراسي</h3><p class="muted">بيجاوب من نصوص دروس الكورس بس وبمطابقة كلمات مفتاحية، مع ذكر الدرس المصدر — مش ذكاء اصطناعي خارجي.</p>
+<div class="row"><input id="askq" placeholder="اسأل عن محتوى الدروس…"><button onclick="ask()">اسأل</button></div><pre id="askout" style="display:none"></pre>
+<p class="row"><button onclick="certificate()">🏅 إصدار شهادة الإتمام (بعد إكمال 100%)</button></p><pre id="certout" style="display:none"></pre></section>
+
+<section class="card"><h2>🔎 التحقق من شهادة</h2>
+<div class="row"><input id="vcode" placeholder="كود الشهادة CP-…"><button onclick="verifyCert()">تحقق (عام، بدون تسجيل)</button></div><pre id="vout" style="display:none"></pre>
+<p class="muted">الدفع هنا <b>تجريبي TEST فقط</b> — مفيش بيانات بطاقة بتتطلب أو بتتحفظ. عزل الأكاديميات مطبق على السيرفر: فريق كل أكاديمية وطلابها بس اللي يوصلوا لمحتواها غير المنشور وتحليلاتها.</p></section>
+</main>
+<script>
+let T=localStorage.cp_token||'',B=null,cur=null,learn=null;
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(p,m='GET',body){const r=await fetch(p,{method:m,headers:{'Content-Type':'application/json',...(T?{Authorization:'Bearer '+T}:{})},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw new Error(d.error||r.status);return d}
+const show=(id,o)=>{const e=$(id);e.style.display='block';e.textContent=typeof o==='string'?o:JSON.stringify(o,null,1)};
+async function auth(kind){try{const d=await api('/api/'+kind,'POST',{name:$('name').value,email:$('email').value,password:$('pass').value,academy:$('acad').value});T=d.token;localStorage.cp_token=T;$('msg').textContent='أهلًا '+d.user.name+' ('+d.user.role+')';load()}catch(e){$('msg').textContent=e.message}}
+async function load(){B=await api('/api/bootstrap');$('who').textContent=B.user?B.user.name+' · '+B.user.role:'زائر';
+ $('catalog').innerHTML=B.catalog.map(c=>`<div class="tile"><b>${esc(c.title)}</b><p class="muted">${esc(c.academyName)} · ${c.lessonCount} درس · ${c.price} ${esc(c.currency)}</p><p>${esc(c.description)}</p>
+ <div class="row"><input id="cp-${c.id}" placeholder="كوبون (اختياري)"><button onclick="checkout('${c.id}')">اشترك (دفع تجريبي TEST)</button><button class="ghost" onclick="openLearn('${c.id}')">فتح / تعلّم</button></div></div>`).join('')||'<p class="muted">لا كورسات منشورة بعد.</p>';
+ if(!B.user)return;
+ $('myacad').innerHTML=B.academies.map(a=>`<option value="${a.id}">${esc(a.name)} (${esc((a.members.find(m=>m.userId===B.user.id)||{}).role||'')})</option>`).join('');
+ $('mycourses').innerHTML='<h3>كورسات أديرها</h3>'+(B.myCourses.map(c=>`<p><b>${esc(c.title)}</b> — ${c.published?'منشور ✅':'مسودة'} · ${c.lessonCount} درس <button class="ghost" onclick="openBuilder('${c.id}')">تحرير</button> <button class="ghost" onclick="openLearn('${c.id}')">معاينة/تعلم</button></p>`).join('')||'<p class="muted">لا كورسات بعد.</p>')
+ +'<h3>اشتراكاتي</h3>'+(B.enrollments.map(e=>`<p>${esc(e.courseTitle)} — تقدم ${e.progress?e.progress.percent:0}% <button class="ghost" onclick="openLearn('${e.courseId}')">أكمل التعلم</button></p>`).join('')||'<p class="muted">لا اشتراكات بعد.</p>')
+ +(B.certificates.length?'<h3>شهاداتي</h3>'+B.certificates.map(x=>`<p>🏅 <code>${esc(x.code)}</code></p>`).join(''):'');
+ if(cur)openBuilder(cur.id,true);if(learn)openLearn(learn.id,true)}
+async function addAcademy(){await api('/api/academies','POST',{name:$('newacad').value});load()}
+async function invite(){try{await api('/api/academies/invite','POST',{academyId:$('myacad').value,email:$('invemail').value,role:$('invrole').value});alert('تم تعيين الدور')}catch(e){alert(e.message)}load()}
+async function addCourse(){const d=await api('/api/courses','POST',{academyId:$('myacad').value,title:$('ctitle').value,price:Number($('cprice').value),currency:$('ccur').value});await load();openBuilder(d.course.id)}
+async function sample(){const d=await api('/api/courses/sample','POST',{academyId:$('myacad').value});await load();openBuilder(d.course.id)}
+async function addCoupon(){try{const d=await api('/api/coupons','POST',{academyId:$('myacad').value,code:$('cpcode').value,percent:Number($('cppct').value)});alert('كوبون '+d.coupon.code+' خصم '+d.coupon.percent+'%')}catch(e){alert(e.message)}}
+async function showAnalytics(){try{show('analytics',(await api('/api/analytics?academyId='+$('myacad').value)).analytics)}catch(e){show('analytics',e.message)}}
+function openBuilder(cid,keep){cur=(B.myCourses||[]).find(c=>c.id===cid);if(!cur)return;$('builder').style.display='block';$('btitle').textContent=cur.title;
+ $('pubbtn').textContent=cur.published?'إلغاء النشر':'نشر الكورس';
+ $('sec').innerHTML=cur.sections.map(s=>`<option value="${s.id}">${esc(s.title)}</option>`).join('');
+ $('boutline').innerHTML=cur.sections.map(s=>`<p><b>${esc(s.title)}</b>: ${s.lessons.map(l=>esc(l.title)).join('، ')||'لا دروس'} · اختبارات: ${s.quizzes.map(q=>esc(q.title)).join('، ')||'—'} · واجبات: ${s.assignments.map(a=>esc(a.title)).join('، ')||'—'}</p>`).join('')||'أضف قسمًا أولًا.';
+ if(!keep)$('builder').scrollIntoView()}
+async function addSection(){await api('/api/courses/section','POST',{courseId:cur.id,title:$('sectitle').value});load()}
+async function addLesson(){await api('/api/courses/lesson','POST',{courseId:cur.id,sectionId:$('sec').value,title:$('lestitle').value,body:$('lesbody').value});load()}
+async function addQuiz(){try{await api('/api/courses/quiz','POST',{courseId:cur.id,sectionId:$('sec').value,title:$('qtitle').value,questions:[{q:$('qtext').value,choices:$('qchoices').value.split('|').map(s=>s.trim()).filter(Boolean),answer:Number($('qanswer').value)}]});load()}catch(e){alert(e.message)}}
+async function addAssignment(){await api('/api/courses/assignment','POST',{courseId:cur.id,sectionId:$('sec').value,title:$('atitle').value,prompt:$('aprompt').value});load()}
+async function togglePublish(){await api('/api/courses/update','POST',{courseId:cur.id,published:!cur.published});load()}
+async function delCourse(){if(confirm('حذف الكورس نهائيًا؟')){await api('/api/courses/delete','POST',{courseId:cur.id});cur=null;$('builder').style.display='none';load()}}
+async function checkout(cid){try{const d=await api('/api/checkout','POST',{courseId:cid,couponCode:$('cp-'+cid).value||undefined,idempotencyKey:cid+'-'+Date.now()});
+ alert(d.note+'\nالإجمالي التجريبي: '+d.order.total+' '+d.order.currency+(d.order.discount?' (خصم '+d.order.discount+')':''));await load();openLearn(cid)}catch(e){alert(e.message)}}
+async function openLearn(cid,keep){try{const d=await api('/api/course?id='+cid);learn=d.course;$('learn').style.display='block';$('ltitle').textContent=learn.title;
+ const pr=d.progress||{percent:0,completedLessons:[],totalLessons:learn.lessonCount};$('pbar').style.width=pr.percent+'%';$('ptext').textContent='التقدم '+pr.percent+'% ('+pr.completedLessons.length+'/'+pr.totalLessons+' درس)'+(d.enrolled?'':' — غير مشترك: عناوين فقط');
+ $('lessons').innerHTML=learn.sections.map(s=>`<h3>${esc(s.title)}</h3>`+s.lessons.map(l=>`<div class="tile" style="margin:8px 0"><b>${esc(l.title)}</b><p>${esc(l.body||'🔒 اشترك لقراءة الدرس')}</p>
+  ${l.body?`<label><input type="checkbox" ${pr.completedLessons.includes(l.id)?'checked':''} onchange="toggleDone('${l.id}',this.checked)"> أكملت هذا الدرس</label>`:''}</div>`).join('')
+  +s.quizzes.map(q=>`<div class="tile" style="margin:8px 0"><b>📝 ${esc(q.title)}</b>`+q.questions.map((x,i)=>`<p>${esc(x.q)}</p>`+x.choices.map((ch,j)=>`<label><input type="radio" name="${q.id}-${i}" value="${j}"> ${esc(ch)}</label>`).join('')).join('')
+  +`<button onclick="submitQuiz('${q.id}',${q.questions.length})">تسليم الاختبار (تصحيح على السيرفر)</button> <span id="qr-${q.id}"></span></div>`).join('')
+  +s.assignments.map(a=>`<div class="tile" style="margin:8px 0"><b>📌 ${esc(a.title)}</b><p>${esc(a.prompt)}</p><textarea id="as-${a.id}" rows="3" style="width:100%" placeholder="إجابتك…"></textarea><button class="ghost" onclick="submitAsg('${a.id}')">تسليم الواجب</button></div>`).join('')).join('');
+ if(!keep)$('learn').scrollIntoView()}catch(e){alert(e.message)}}
+async function toggleDone(lid,done){await api('/api/progress','POST',{courseId:learn.id,lessonId:lid,completed:done});load()}
+async function submitQuiz(qid,n){const answers=Array.from({length:n},(_,i)=>{const r=document.querySelector(`input[name="${qid}-${i}"]:checked`);return r?Number(r.value):-1});
+ try{const d=await api('/api/quiz/submit','POST',{courseId:learn.id,quizId:qid,answers});$('qr-'+qid).textContent='النتيجة: '+d.attempt.score+'% ('+d.attempt.correct+'/'+d.attempt.total+')'}catch(e){alert(e.message)}}
+async function submitAsg(aid){try{const d=await api('/api/assignment/submit','POST',{courseId:learn.id,assignmentId:aid,text:$('as-'+aid).value});alert(d.note)}catch(e){alert(e.message)}}
+async function ask(){try{const d=await api('/api/assistant','POST',{courseId:learn.id,question:$('askq').value});const r=d.result;
+ show('askout',r.found?r.answer+'\n\n📖 المصدر: درس «'+r.citation.lessonTitle+'» ('+r.citation.sectionTitle+')\n'+r.method:r.answer+'\n'+r.method)}catch(e){show('askout',e.message)}}
+async function certificate(){try{const d=await api('/api/certificate','POST',{courseId:learn.id});show('certout','🏅 شهادتك: '+d.certificate.code+'\nتحقق عام: '+location.origin+d.verifyPath);load()}catch(e){show('certout',e.message)}}
+async function verifyCert(){const r=await fetch('/api/verify?code='+encodeURIComponent($('vcode').value.trim()));show('vout',await r.json())}
+load().catch(e=>$('msg').textContent=e.message);
+</script></body></html>

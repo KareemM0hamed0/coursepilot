@@ -1,0 +1,1 @@
+{"author":"Kareem Mohamed Fawzy","description":"Arabic-first multi-tenant LMS — academies, courses, quizzes, certificates","license":"MIT","main":"server.js","name":"coursepilot","scripts":{"start":"node server.js","test":"node test.js"},"version":"1.0.0"}
